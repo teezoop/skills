@@ -1,0 +1,4 @@
+interface:
+  display_name: "汉字拼音标注与审核"
+  short_description: "为儿童读图与中文文本添加、修订或审核拼音，检查多音字、轻声、儿化及成品对齐。"
+  default_prompt: "使用 $hanzi-pinyin，按我的任务要求为中文材料添加、修订或审核拼音，保留原调、必读轻声不标调，并核对语境、儿化及最终成品。"
