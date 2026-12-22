@@ -67,7 +67,51 @@ try {
 }
 Write-Output "耗时 $((Get-Date) - $startTime)  退出码 $buildExitCode  本次日志 $logPath"
 if ($buildExitCode -ne 0) { throw "C7 快速打包失败，退出码 $buildExitCode。" }
+
+# 只在 iOS 打包成功后，为 Payload 中的应用关联调试符号。
+if ($Platform -eq 'IOS') {
+    try {
+        $gitRoot = git rev-parse --show-toplevel
+        if ($LASTEXITCODE -ne 0 -or [string]::IsNullOrWhiteSpace($gitRoot)) {
+            throw '无法从本次打包的引擎根目录确定 Git 根目录。'
+        }
+        $source = Join-Path $gitRoot 'Client/Binaries/IOS/C7.dSYM'
+        $link = Join-Path $gitRoot 'Client/Binaries/IOS/Payload/C7.app.dSYM'
+        $payload = Split-Path -Parent $link
+        if (-not (Test-Path -LiteralPath $source)) { throw "找不到符号文件 $source" }
+        if (-not (Test-Path -LiteralPath $payload -PathType Container)) { throw "找不到目录 $payload" }
+
+        $entry = Get-Item -LiteralPath $link -Force -ErrorAction SilentlyContinue
+        $alreadyLinked = $null -ne $entry
+        if (-not $alreadyLinked) {
+            if ($IsWindows) {
+                $null = New-Item -ItemType SymbolicLink -Path $link -Target $source -ErrorAction Stop
+            } else {
+                ln -s "$source" "$link"
+                if ($LASTEXITCODE -ne 0) { throw "ln -s 失败，退出码 $LASTEXITCODE" }
+            }
+            $entry = Get-Item -LiteralPath $link -Force -ErrorAction Stop
+        }
+        if ($entry.LinkType -ne 'SymbolicLink') { throw "$link 已被普通文件或目录占用，已保留原内容。" }
+        $target = [IO.Path]::GetFullPath($entry.LinkTarget, $payload)
+        if ($target -ne [IO.Path]::GetFullPath($source)) {
+            throw "$link 指向 $target，预期为 $source，未覆盖现有链接。"
+        }
+        $status = if ($alreadyLinked) { '已存在，跳过创建' } else { '已创建' }
+        $message = "iOS 符号链接$status  $link -> $source"
+        Add-Content -LiteralPath $logPath -Value $message
+        Write-Output $message
+    } catch {
+        $message = "iOS 打包成功，但符号链接步骤失败。$($_.Exception.Message)"
+        Add-Content -LiteralPath $logPath -Value $message
+        throw $message
+    }
+}
 ```
+
+## iOS 符号链接
+
+仅在 iOS 打包脚本退出码为 0 时执行上面的软链接步骤。使用本次打包所在 Git 仓库的根目录，保留 `Client` 的目录联接路径。已有正确软链接时跳过创建。若源文件缺失、目标冲突或创建失败，保留现状并报告原因，不删除、覆盖或重新打包。
 
 ## 跟踪进度
 
@@ -80,3 +124,5 @@ if ($buildExitCode -ne 0) { throw "C7 快速打包失败，退出码 $buildExitC
 ## 结束汇报
 
 等原打包脚本退出，核对 Python 退出码和最后的日志。单个任务完成不代表整包成功。汇报平台、版本、渠道、总耗时、结果和可点击的本次日志绝对路径。成功时列出日志中明确给出的产物路径。失败或中断时说明所在阶段、脚本退出码和首条关键错误。若结尾只有失败摘要，向前查找具体报错。不自动重试或切换平台。无法确认退出状态时明确说明结果未确认。
+
+iOS 打包成功后，等符号链接步骤结束再汇报。单独列出软链接状态（已创建、已存在或失败），并给出链接路径及其指向的符号文件路径。软链接失败时明确说明打包本身已成功。
