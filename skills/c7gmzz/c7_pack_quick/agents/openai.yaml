@@ -1,0 +1,5 @@
+interface:
+  display_name: "C7 快速打包"
+  short_description: "按指定的 RemotePakVersion、DisperseChannel 和平台执行 C7 快速打包并汇报进度。"
+policy:
+  allow_implicit_invocation: true
