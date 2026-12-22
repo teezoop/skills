@@ -1,0 +1,5 @@
+interface:
+  display_name: "P4 获取版本"
+  short_description: "同步整个 P4 工作区到最新或指定 CL，跳过冲突和占用文件并在结束后分类处理。"
+policy:
+  allow_implicit_invocation: true
