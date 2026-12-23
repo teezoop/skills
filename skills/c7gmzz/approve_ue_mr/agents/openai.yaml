@@ -1,0 +1,5 @@
+interface:
+  display_name: "核准并合并 KDev UE MR"
+  short_description: "按源分支名或链接定位快手 KDev UE MR，检查通过后核准、按需 Rebase 并合并。"
+policy:
+  allow_implicit_invocation: true
