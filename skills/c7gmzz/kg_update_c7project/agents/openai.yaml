@@ -1,0 +1,5 @@
+interface:
+  display_name: "更新 C7 项目"
+  short_description: "手动指定 P4 CL，同步 C7 项目并切换到匹配的 UE 引擎 Git 分支。"
+policy:
+  allow_implicit_invocation: false
