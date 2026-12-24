@@ -1,0 +1,5 @@
+interface:
+  display_name: "批准 P4 Swarm MR"
+  short_description: "按 CL 编号或链接批准快手 P4 Swarm MR，PreOnline 和 Online 分支须二次确认。"
+policy:
+  allow_implicit_invocation: true
